@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var initState: AppSpikeInitState
-    @StateObject private var viewModel = RemoteConfigViewModel()
+    @ObservedObject var viewModel: RemoteConfigViewModel
 
     @State private var stringKey = ""
     @State private var booleanKey = ""
@@ -33,10 +33,18 @@ struct ContentView: View {
                         .foregroundColor(
                             initState.isInitialized ? .green : .secondary
                         )
+                    // From isSessionReady, then the session-ready listener.
+                    Text(initState.sessionStatus)
+                        .font(.caption)
+                        .foregroundColor(
+                            initState.isSessionReady ? .green : .secondary
+                        )
                     labeledValue("@RemoteConfigProperty", welcomeMessage)
                 }
 
-                if initState.isInitialized {
+                // Shown once the stored config has loaded, with or without a
+                // session: before one, a fetch answers as Remote Config says.
+                if initState.isConfigLoaded {
                     Section("Remote Config") {
                         Button("Fetch") { viewModel.fetch() }
                             .disabled(viewModel.isFetching)
