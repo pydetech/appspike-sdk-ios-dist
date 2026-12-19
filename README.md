@@ -25,7 +25,7 @@ Add the package to your `Package.swift`:
 dependencies: [
     .package(
         url: "https://github.com/pydetech/appspike-sdk-ios-dist.git",
-        from: "1.4.5"
+        from: "1.5.0"
     ),
 ]
 ```
@@ -54,7 +54,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/pydetech/appspike-sdk-ios-dist.git",
-            from: "1.4.5"
+            from: "1.5.0"
         ),
     ]
 )
@@ -407,7 +407,7 @@ Migrate this iOS project from Firebase Remote Config to AppSpike Remote Config.
 
 Rules:
 1. Replace the FirebaseRemoteConfig SPM dependency with:
-   .package(url: "https://github.com/pydetech/appspike-sdk-ios-dist.git", from: "1.4.5")
+   .package(url: "https://github.com/pydetech/appspike-sdk-ios-dist.git", from: "1.5.0")
    Products: "AppSpikeSDKCore" and "AppSpikeSDKRemoteConfig"
 
 2. Replace all `import FirebaseRemoteConfig` with:

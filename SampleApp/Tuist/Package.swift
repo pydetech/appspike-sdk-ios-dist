@@ -6,7 +6,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/pydetech/appspike-sdk-ios-dist.git",
-            from: "1.4.5"
+            from: "1.5.0"
         ),
     ]
 )

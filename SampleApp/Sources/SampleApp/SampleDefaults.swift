@@ -11,8 +11,8 @@ enum SampleDefaults {
     static func apply() {
         AppSpikeRemoteConfig.shared.setDefaults([
             // The four shared sample defaults. Every AppSpike sample app
-            // registers exactly these, so the docs and the automated
-            // sample-test workflow can treat all platforms uniformly.
+            // registers exactly these, so the docs can treat all platforms
+            // uniformly.
             "welcome_message": "Hello from defaults",
             "feature_enabled": false,
             "max_retries": 3,
