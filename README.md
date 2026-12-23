@@ -388,7 +388,7 @@ do {
 | `config.allKeys(from:)` | `config.allKeys(from:)` | Same |
 | `config.keysWithPrefix(_:)` | `config.keysWithPrefix(_:)` | Same |
 | `config.setCustomSignals(_:)` | `config.setCustomSignals(_:)` | Same |
-| `config.addOnConfigUpdateListener` | `config.addOnConfigUpdateListener` | Same `(update, error)` callback. AppSpike always calls it as `(update, nil)` |
+| `config.addOnConfigUpdateListener` | `config.addOnConfigUpdateListener` | Same `(update, error)` callback. AppSpike always calls it as `(update, nil)`. It runs when your app activates new values, which arrive at the next fetch |
 | `config.reset()` | `config.reset()` | Same |
 | `RemoteConfig` | `AppSpikeRemoteConfig` | Branded class name |
 | `RemoteConfigSource` | `RemoteConfigSource` | Same |
