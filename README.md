@@ -431,10 +431,10 @@ Rules:
    - configSettings (get/set), lastFetchTime, lastFetchStatus
    - allKeys(from:), keysWithPrefix(_:)
    - setCustomSignals(_:)
-   - addOnConfigUpdateListener, reset()
+   - reset()
 
-7. addOnConfigUpdateListener keeps Firebase's exact `{ update, error in ... }` callback, so
-   existing listeners port unchanged. AppSpike always calls it as (update, nil).
+7. addOnConfigUpdateListener keeps Firebase's exact `{ update, error in ... }` callback.
+   AppSpike always calls it as (update, nil). Rule 11 says what to change in the listener.
 
 8. Replace Firebase error handling:
    - `RemoteConfigError` (NSError with codes) → `RemoteConfigFetchError` (typed Swift error)
@@ -445,6 +445,11 @@ Rules:
 
 10. Search for `RemoteConfigFetchAndActivateStatus` — the enum cases are the same:
    .successFetchedFromRemote, .successUsingPreFetchedData, .error
+
+11. Firebase's update listener fetches new values by itself. AppSpike's does not: it
+    runs when the app activates values it has fetched. Make sure the app calls
+    config.fetchAndActivate() when it starts, and add the call where it is missing. Take
+    activate calls out of the listener and keep the rest of its code.
 
 Apply these changes to every file in the project. After migrating, verify the project builds.
 ```
