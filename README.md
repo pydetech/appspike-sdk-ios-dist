@@ -343,6 +343,8 @@ for try await update in config.configUpdates {
 }
 ```
 
+Firebase's update listener fetches new values by itself. AppSpike's does not: it runs when your app activates values it has fetched. Make sure your app calls `config.fetchAndActivate()` when it starts. Take `activate()` calls out of the listener and keep the rest of its code.
+
 **11. Error handling.** You get typed errors instead of NSError codes.
 
 ```swift
