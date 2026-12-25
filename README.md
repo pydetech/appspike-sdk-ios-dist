@@ -25,7 +25,7 @@ Add the package to your `Package.swift`:
 dependencies: [
     .package(
         url: "https://github.com/pydetech/appspike-sdk-ios-dist.git",
-        from: "1.5.0"
+        from: "1.5.1"
     ),
 ]
 ```
@@ -54,7 +54,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/pydetech/appspike-sdk-ios-dist.git",
-            from: "1.5.0"
+            from: "1.5.1"
         ),
     ]
 )
@@ -174,12 +174,12 @@ The API is designed to be a drop-in replacement. Move your config template in th
 | Minimum fetch interval | ✅ | ✅ |
 | Exponential backoff on failure | ✅ | ✅ |
 | Price at scale | 100K fetches/day free, then $0.06 per 10K | Free, no fetch metering |
-| Config import | ❌ No import path from other providers | ✅ One-click import from Firebase |
+| Config import | ❌ No import path from other providers | ✅ Import from a Firebase file |
 | Version history & rollback | ✅ | ✅ |
 | Real-time config updates | ✅ Real-time Remote Config | ✅ (push setup required) |
 | A/B testing | ✅ Firebase A/B Testing | ✅ Via percentage conditions |
 | Analytics audience targeting | ✅ Google Analytics audiences | ❌ Use custom signals instead |
-| Device targeting identity | Google Installation ID | AppSpike device ID |
+| Device targeting identity | Google Installation ID | AppSpike ID |
 | Multiple app instances | ✅ | ❌ |
 
 ### When to migrate
@@ -343,6 +343,8 @@ for try await update in config.configUpdates {
 }
 ```
 
+Firebase's update listener fetches new values by itself. AppSpike's does not: it runs when your app activates values it has fetched. Make sure your app calls `config.fetchAndActivate()` when it starts. Take `activate()` calls out of the listener and keep the rest of its code.
+
 **11. Error handling.** You get typed errors instead of NSError codes.
 
 ```swift
@@ -388,7 +390,7 @@ do {
 | `config.allKeys(from:)` | `config.allKeys(from:)` | Same |
 | `config.keysWithPrefix(_:)` | `config.keysWithPrefix(_:)` | Same |
 | `config.setCustomSignals(_:)` | `config.setCustomSignals(_:)` | Same |
-| `config.addOnConfigUpdateListener` | `config.addOnConfigUpdateListener` | Same `(update, error)` callback. AppSpike always calls it as `(update, nil)` |
+| `config.addOnConfigUpdateListener` | `config.addOnConfigUpdateListener` | Same `(update, error)` callback. AppSpike always calls it as `(update, nil)`. It runs when your app activates new values, which arrive at the next fetch |
 | `config.reset()` | `config.reset()` | Same |
 | `RemoteConfig` | `AppSpikeRemoteConfig` | Branded class name |
 | `RemoteConfigSource` | `RemoteConfigSource` | Same |
@@ -407,7 +409,7 @@ Migrate this iOS project from Firebase Remote Config to AppSpike Remote Config.
 
 Rules:
 1. Replace the FirebaseRemoteConfig SPM dependency with:
-   .package(url: "https://github.com/pydetech/appspike-sdk-ios-dist.git", from: "1.5.0")
+   .package(url: "https://github.com/pydetech/appspike-sdk-ios-dist.git", from: "1.5.1")
    Products: "AppSpikeSDKCore" and "AppSpikeSDKRemoteConfig"
 
 2. Replace all `import FirebaseRemoteConfig` with:
@@ -431,10 +433,10 @@ Rules:
    - configSettings (get/set), lastFetchTime, lastFetchStatus
    - allKeys(from:), keysWithPrefix(_:)
    - setCustomSignals(_:)
-   - addOnConfigUpdateListener, reset()
+   - reset()
 
-7. addOnConfigUpdateListener keeps Firebase's exact `{ update, error in ... }` callback, so
-   existing listeners port unchanged. AppSpike always calls it as (update, nil).
+7. addOnConfigUpdateListener keeps Firebase's exact `{ update, error in ... }` callback.
+   AppSpike always calls it as (update, nil). Rule 11 says what to change in the listener.
 
 8. Replace Firebase error handling:
    - `RemoteConfigError` (NSError with codes) → `RemoteConfigFetchError` (typed Swift error)
@@ -446,10 +448,30 @@ Rules:
 10. Search for `RemoteConfigFetchAndActivateStatus` — the enum cases are the same:
    .successFetchedFromRemote, .successUsingPreFetchedData, .error
 
+11. Firebase's update listener fetches new values by itself. AppSpike's does not: it
+    runs when the app activates values it has fetched. Make sure the app calls
+    config.fetchAndActivate() when it starts, and add the call where it is missing. Take
+    activate calls out of the listener and keep the rest of its code.
+
 Apply these changes to every file in the project. After migrating, verify the project builds.
 ```
 
 </details>
+
+## Privacy
+
+The SDK sends AppSpike only what it needs to deliver your config:
+
+- The AppSpike ID, which AppSpike generates for this install of your app, and the install's access tokens.
+- At initialize, your app, its version, the OS version, the device model, the locale and the SDK version.
+
+It reads no advertising ID, vendor ID or hardware ID. Custom signals stay on the device, and the country that country conditions use is worked out from the request's IP address for one answer and never stored by AppSpike.
+
+The SDK does not track your app's users, and it does not ask them for consent. It stores the AppSpike ID on the device. You decide whether the law requires consent before the SDK starts. If it does, get it first.
+
+Each SDK module carries an Apple privacy manifest (`PrivacyInfo.xcprivacy`) that declares the data the SDK collects and that it does not track, and Xcode adds it to your app's privacy report.
+
+You are responsible for your app's store declarations.
 
 ## Requirements
 

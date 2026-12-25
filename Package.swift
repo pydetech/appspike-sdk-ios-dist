@@ -2,7 +2,7 @@
 
 import PackageDescription
 
-let version = "1.5.0"
+let version = "1.5.1"
 let repo = "https://github.com/pydetech/appspike-sdk-ios-dist"
 
 let package = Package(
@@ -24,12 +24,12 @@ let package = Package(
         .binaryTarget(
             name: "AppSpikeSDKCore",
             url: "\(repo)/releases/download/\(version)/AppSpikeSDKCore.xcframework.zip",
-            checksum: "fc898e7ce7d71c63566e2d397695b0f62573ff8470d171203a7b3a4ed273869a"
+            checksum: "7700ce5a8fb1e2e0973a3b2f422e3f1c2cb57615c3998efede1fe5a93a145dc4"
         ),
         .binaryTarget(
             name: "AppSpikeSDKRemoteConfig",
             url: "\(repo)/releases/download/\(version)/AppSpikeSDKRemoteConfig.xcframework.zip",
-            checksum: "7d0084ef368f9c8c0f3d24aed5e5051c875d95c083fd734e21514047c32517c8"
+            checksum: "7486281a36372bdc820671045b587298079441ea83cf230e9c2ea55520c958c0"
         ),
     ]
 )
