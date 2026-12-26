@@ -471,7 +471,7 @@ The SDK does not track your app's users, and it does not ask them for consent. I
 
 Each SDK module carries an Apple privacy manifest (`PrivacyInfo.xcprivacy`) that declares the data the SDK collects and that it does not track, and Xcode adds it to your app's privacy report.
 
-You are responsible for your app's store declarations.
+For the data the AppSpike SDKs process, see [Privacy: what the SDKs process](https://appspike.dev/docs/privacy). You are responsible for your app's store declarations.
 
 ## Requirements
 
