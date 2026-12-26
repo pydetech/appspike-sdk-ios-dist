@@ -137,6 +137,75 @@ for try await update in AppSpikeRemoteConfig.shared.configUpdates {
 }
 ```
 
+## Real-time updates
+
+Published changes can reach your app within moments, through your own Firebase Cloud Messaging. Apps that do not set this up get them at their next fetch.
+
+Needs a version after 1.5.1. Subscribe to the topic only once your app calls `handleRealtimeMessage`.
+
+First connect your Firebase project on the dashboard, under **Remote Config**, then **Real-time updates**, and copy your project's topic there. The [setup guide](https://appspike.dev/docs/remote-config/real-time-updates) goes through it. Firebase's side of the app is in [Firebase Cloud Messaging setup for iOS](https://firebase.google.com/docs/cloud-messaging/ios/get-started).
+
+Give Firebase your app's APNs key, and in Xcode turn on the **Push Notifications** capability and the **Remote notifications** background mode.
+
+Then, in your app:
+
+1. Subscribe to the topic at every app start.
+2. Hand every data message to `handleRealtimeMessage` first, and stop when it returns `true`.
+3. Register an update listener and call `activate()` in it, or activate at a moment you choose.
+
+```swift
+import AppSpikeSDKRemoteConfig
+import FirebaseCore
+import FirebaseMessaging
+import UIKit
+
+class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        FirebaseApp.configure()
+        application.registerForRemoteNotifications()
+
+        // 3. Use the new values, now or at a moment you choose
+        AppSpikeRemoteConfig.shared.addOnConfigUpdateListener { update, error in
+            guard update != nil else { return } // the fetch failed
+            Task { _ = await AppSpikeRemoteConfig.shared.activate() }
+        }
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ) {
+        Messaging.messaging().apnsToken = deviceToken
+        // 1. Your project's topic, at every app start
+        Messaging.messaging().subscribe(toTopic: "appspike-rc-pq7Kd2mN9xQa")
+    }
+
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        // 2. AppSpike first. True: the message was AppSpike's
+        if AppSpikeRemoteConfig.shared.handleRealtimeMessage(userInfo) {
+            completionHandler(.newData)
+            return
+        }
+        // Your app's own messages
+        completionHandler(.noData)
+    }
+}
+```
+
+Call the completion handler as soon as `handleRealtimeMessage` returns, as above. If iOS suspends your app before the new values are fetched, the SDK fetches them when your app next runs.
+
+The listener gets `(nil, error)` when a real-time fetch fails. `configUpdates` skips failed fetches and goes on.
+
+A device that misses an update gets it at its next fetch, so keep fetching when your app starts.
+
 ## Why AppSpike Remote Config?
 
 **A free, direct replacement for Firebase Remote Config.** The same fetch/activate lifecycle in a native Swift API, with no fetch metering or usage fees. Firebase Remote Config is free up to 100K fetches per day, then bills $0.06 per 10K. AppSpike Remote Config stays free at any scale.
@@ -167,7 +236,7 @@ The API is designed to be a drop-in replacement. Move your config template in th
 | App version / build targeting | ✅ | ✅ |
 | Date/time conditions | ✅ | ✅ |
 | Regex matching | ✅ | ✅ |
-| Config update listeners | ✅ | ✅ (on fetch & activate) |
+| Config update listeners | ✅ | ✅ |
 | AsyncSequence for updates | ✅ | ✅ |
 | Property wrappers (`@RemoteConfigProperty`) | ❌ | ✅ |
 | Codable subscript decoding | ✅ | ✅ |
@@ -331,8 +400,7 @@ let registration = config.addOnConfigUpdateListener { update, error in
     print("Changed: \(update?.updatedKeys ?? [])")
 }
 
-// After — same `(update, error)` pair. AppSpike always calls it as (update, nil):
-// delivery is activation-driven, and the error half is reserved for a future push channel.
+// After — same `(update, error)` pair. The error is a real-time fetch that failed.
 let registration = config.addOnConfigUpdateListener { update, error in
     print("Changed: \(update?.updatedKeys ?? [])")
 }
@@ -343,7 +411,7 @@ for try await update in config.configUpdates {
 }
 ```
 
-Firebase's update listener fetches new values by itself. AppSpike's does not: it runs when your app activates values it has fetched. Make sure your app calls `config.fetchAndActivate()` when it starts. Take `activate()` calls out of the listener and keep the rest of its code.
+Firebase's update listener fetches new values by itself. AppSpike's does so once you set up [real-time updates](#real-time-updates). Without them it runs when your app activates values it has fetched. Either way, make sure your app calls `config.fetchAndActivate()` when it starts. `activate()` calls in the listener can stay.
 
 **11. Error handling.** You get typed errors instead of NSError codes.
 
@@ -390,7 +458,7 @@ do {
 | `config.allKeys(from:)` | `config.allKeys(from:)` | Same |
 | `config.keysWithPrefix(_:)` | `config.keysWithPrefix(_:)` | Same |
 | `config.setCustomSignals(_:)` | `config.setCustomSignals(_:)` | Same |
-| `config.addOnConfigUpdateListener` | `config.addOnConfigUpdateListener` | Same `(update, error)` callback. AppSpike always calls it as `(update, nil)`. It runs when your app activates new values, which arrive at the next fetch |
+| `config.addOnConfigUpdateListener` | `config.addOnConfigUpdateListener` | Same `(update, error)` callback. It gets `(nil, error)` when a real-time fetch fails. It runs when your app activates new values, and after a [real-time](#real-time-updates) fetch |
 | `config.reset()` | `config.reset()` | Same |
 | `RemoteConfig` | `AppSpikeRemoteConfig` | Branded class name |
 | `RemoteConfigSource` | `RemoteConfigSource` | Same |
@@ -436,7 +504,7 @@ Rules:
    - reset()
 
 7. addOnConfigUpdateListener keeps Firebase's exact `{ update, error in ... }` callback.
-   AppSpike always calls it as (update, nil). Rule 11 says what to change in the listener.
+   It gets (nil, error) when a real-time fetch fails. Rule 11 says when it runs.
 
 8. Replace Firebase error handling:
    - `RemoteConfigError` (NSError with codes) → `RemoteConfigFetchError` (typed Swift error)
@@ -448,10 +516,11 @@ Rules:
 10. Search for `RemoteConfigFetchAndActivateStatus` — the enum cases are the same:
    .successFetchedFromRemote, .successUsingPreFetchedData, .error
 
-11. Firebase's update listener fetches new values by itself. AppSpike's does not: it
+11. Firebase's update listener fetches new values by itself. AppSpike's does so once
+    real-time updates are set up (the README's Real-time updates section). Without them it
     runs when the app activates values it has fetched. Make sure the app calls
-    config.fetchAndActivate() when it starts, and add the call where it is missing. Take
-    activate calls out of the listener and keep the rest of its code.
+    config.fetchAndActivate() when it starts, and add the call where it is missing.
+    activate() calls in the listener can stay.
 
 Apply these changes to every file in the project. After migrating, verify the project builds.
 ```
