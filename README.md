@@ -460,7 +460,7 @@ Apply these changes to every file in the project. After migrating, verify the pr
 
 ## Install Attribution
 
-See where your app's installs come from, by network and campaign, and the ad revenue each brings, on the Installs page of the [console](https://console.appspike.dev). Install attribution is a module of its own and works with or without Remote Config. The [install attribution guide](https://appspike.dev/docs/install-attribution) has the details.
+See where your app's installs come from, by network and campaign, on the Installs page of the [console](https://console.appspike.dev). The page is part of Monetize Plus. Install attribution is a module of its own and works with or without Remote Config. The [install attribution guide](https://appspike.dev/docs/install-attribution) has the details.
 
 **1. Add the `AppSpikeSDKInstallAttribution` product** to your target, beside the others.
 
@@ -481,12 +481,18 @@ AppSpike.shared.initialize(
 
 Add it from your app's first launch: an install that gets the module at a later launch is not counted as new. If your app also uses AppSpike Dynamic Links, add both modules in the same call.
 
-**3. Wait for consent, if your app asks for it.** Tell the module to wait, then pass on each user's answer. Until a yes, it reads and sends nothing, and the install is not counted.
+**3. Wait for consent, if your app asks for it.** Tell the module to wait where you add it at initialize, then pass on each user's answer. Until a yes, it reads and sends nothing, and the install is not counted.
 
 ```swift
-AppSpikeInstallAttribution(waitForConsent: true)
+// In place of the call in step 2.
+AppSpike.shared.initialize(
+    apiKey: "your-api-key",
+    modules: [AppSpikeRemoteConfig.shared, AppSpikeInstallAttribution(waitForConsent: true)]
+) { result in }
+```
 
-// Later: true for a yes, false for a no.
+```swift
+// Once the user has answered: true for a yes, false for a no.
 AppSpikeInstallAttribution.shared.setConsent(granted: granted)
 ```
 
