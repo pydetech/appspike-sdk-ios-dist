@@ -458,6 +458,47 @@ Apply these changes to every file in the project. After migrating, verify the pr
 
 </details>
 
+## Install Attribution
+
+See where your app's installs come from, by network and campaign, and the ad revenue each brings, on the Installs page of the [console](https://console.appspike.dev). Install attribution is a module of its own and works with or without Remote Config. The [install attribution guide](https://appspike.dev/docs/install-attribution) has the details.
+
+**1. Add the `AppSpikeSDKInstallAttribution` product** to your target, beside the others.
+
+```swift
+.product(name: "AppSpikeSDKInstallAttribution", package: "appspike-sdk-ios-dist"),
+```
+
+**2. Add the module at initialize,** beside your other modules.
+
+```swift
+import AppSpikeSDKInstallAttribution
+
+AppSpike.shared.initialize(
+    apiKey: "your-api-key",
+    modules: [AppSpikeRemoteConfig.shared, AppSpikeInstallAttribution()]
+) { result in }
+```
+
+Add it from your app's first launch: an install that gets the module at a later launch is not counted as new. If your app also uses AppSpike Dynamic Links, add both modules in the same call.
+
+**3. Wait for consent, if your app asks for it.** Tell the module to wait, then pass on each user's answer. Until a yes, it reads and sends nothing, and the install is not counted.
+
+```swift
+AppSpikeInstallAttribution(waitForConsent: true)
+
+// Later: true for a yes, false for a no.
+AppSpikeInstallAttribution.shared.setConsent(granted: granted)
+```
+
+**4. Pass on your attribution provider's answer, if you use one.** AppsFlyer, Adjust, Branch, Singular, Tenjin, Kochava and Airbridge are supported. This is the call for AppsFlyer, in your `AppsFlyerLibDelegate`. The guide has the line for [each provider](https://appspike.dev/docs/install-attribution/#providers).
+
+```swift
+func onConversionDataSuccess(_ data: [AnyHashable: Any]) {
+    AppSpikeInstallAttribution.shared
+        .setProviderAttribution(.appsFlyer, answer: data)
+}
+```
+
 ## Privacy
 
 The SDK sends AppSpike only what it needs to deliver your config:
@@ -468,6 +509,13 @@ The SDK sends AppSpike only what it needs to deliver your config:
 It reads no advertising ID, vendor ID or hardware ID. Custom signals stay on the device, and the country that country conditions use is worked out from the request's IP address for one answer and never stored by AppSpike.
 
 The SDK does not track your app's users, and it does not ask them for consent. It stores the AppSpike ID on the device. You decide whether the law requires consent before the SDK starts. If it does, get it first.
+
+An app that adds the [install attribution](#install-attribution) module also sends:
+
+- For each new install, that it is new and where it came from: the ad network, the campaign and other attribution details.
+- Your attribution provider's answer, when your app passes it on. Only the attribution details AppSpike knows leave the device.
+
+The module can wait for consent: with `waitForConsent` on, it reads and sends nothing until your app passes a yes to `setConsent`.
 
 Each SDK module carries an Apple privacy manifest (`PrivacyInfo.xcprivacy`) that declares the data the SDK collects and that it does not track, and Xcode adds it to your app's privacy report.
 
@@ -485,6 +533,7 @@ For the data the AppSpike SDKs process, see [Privacy: what the SDKs process](htt
 |--------|-------------|
 | `AppSpikeSDKCore` | Session management, authentication, device context |
 | `AppSpikeSDKRemoteConfig` | Remote config with local evaluation of all condition types |
+| `AppSpikeSDKInstallAttribution` | Where installs come from |
 
 ## Sample App
 
